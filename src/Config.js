@@ -22,7 +22,8 @@ var CONFIG = {
   optimizarOrden: false,  // se respeta el orden en que el empleado carga las paradas
   maxParadas: 10,         // por salida
   maxSalidasPorDia: 8,
-  diasAtrasPermitidos: 31, // hasta cuántos días hacia atrás se puede armar un PDF
+  diasAtrasPermitidos: 31, // hasta cuántos días hacia atrás se puede cargar o editar un día
+  maxDiasPorRendicion: 31, // días con recorridos que entran como máximo en un PDF de rendición
   maxResultadosBusqueda: 6,
 
   // Lugares frecuentes de la empresa: aparecen como botones "Lugares más concurridos" en cada salida, para todos.
@@ -73,6 +74,7 @@ function obtenerConfig_() {
     maxParadas: CONFIG.maxParadas,
     maxSalidasPorDia: CONFIG.maxSalidasPorDia,
     diasAtrasPermitidos: CONFIG.diasAtrasPermitidos,
+    maxDiasPorRendicion: CONFIG.maxDiasPorRendicion,
     maxResultadosBusqueda: CONFIG.maxResultadosBusqueda,
     puntosDePaso: CONFIG.puntosDePaso,
     lugaresEmpresa: lugaresEmpresaValidos_(CONFIG.lugaresEmpresa),
@@ -149,6 +151,17 @@ function validarConfig() {
   var descartados = (CONFIG.lugaresEmpresa || []).length - c.lugaresEmpresa.length;
   chequear(descartados === 0, 'Lugares de la empresa: ' + c.lugaresEmpresa.length + ' cargados' +
     (descartados ? ' (' + descartados + ' con nombre vacío o fuera de Salta, no se muestran)' : ''));
+
+  try {
+    var carpeta = DriveApp.getFileById(carpetaDatos_());
+    chequear(true, 'Días guardados: carpeta "' + carpeta.getName() + '" en el Drive de la cuenta dueña');
+  } catch (e) {
+    chequear(false, 'Días guardados: no se pudo crear o abrir la carpeta de datos (' + e.message + ')');
+  }
+  var nombre = nombreDelDirectorio_(dueno.toLowerCase());
+  chequear(!!nombre, nombre
+    ? 'Directorio de Google: OK (' + dueno + ' = ' + nombre + ')'
+    : 'Directorio de Google: no se pudo leer el nombre de ' + dueno + ' (los empleados lo escriben a mano; ver el log)');
 
   if (c.orsApiKey) {
     try {

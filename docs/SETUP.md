@@ -1,6 +1,6 @@
 # Setup
 
-No hace falta planilla ni carpeta de Drive: el script es independiente.
+No hace falta planilla: el script es independiente. La carpeta de datos en Drive ("Viáticos km — datos (no tocar)") se crea sola.
 Cuenta dueña: **`it@proyectonorte.com.ar`**. Todo lo que sigue se hace con esa cuenta.
 
 ## 1. Crear el proyecto y pegar el código (a mano)
@@ -17,6 +17,7 @@ Cuenta dueña: **`it@proyectonorte.com.ar`**. Todo lo que sigue se hace con esa 
    | `Util` | `src/Util.js` | **+** → Secuencia de comandos |
    | `Rutas` | `src/Rutas.js` | **+** → Secuencia de comandos |
    | `Pdf` | `src/Pdf.js` | **+** → Secuencia de comandos |
+   | `Datos` | `src/Datos.js` | **+** → Secuencia de comandos |
    | `WebApp` | `src/WebApp.js` | **+** → Secuencia de comandos |
    | `Tests` | `src/Tests.js` | **+** → Secuencia de comandos |
    | `Index` | `src/Index.html` | **+** → HTML (escribir solo `Index`, sin `.html`) |
@@ -67,6 +68,18 @@ Sin key, el sistema sigue calculando con Google Maps.
 Para volver a Google Maps alcanza con borrar la propiedad `ORS_API_KEY`.
 Si falta una calle en OpenStreetMap, se puede agregar desde https://www.openstreetmap.org (botón **Editar**).
 
+## 2d. Días guardados y nombre del empleado (27/11/2026)
+
+El `appsscript.json` habilita dos servicios avanzados (**Drive** v3 y **People** v1) y pide dos permisos más:
+`drive.file` (el script solo puede crear y modificar los archivos que crea él) y `directory.readonly` (leer el nombre del
+empleado en el directorio de Google Workspace). Después de pegar el código:
+
+1. Correr `validarConfig()` desde el editor con `it@`: pide **autorizar los permisos nuevos** (los acepta la cuenta dueña).
+2. Tiene que mostrar ✔ en "Días guardados" (crea la carpeta) y en "Directorio de Google".
+   Si el directorio falla, revisar en la consola de administración de Google Workspace → Directorio → Configuración
+   de uso compartido de contactos que esté habilitado. Sin eso, cada empleado escribe su nombre una vez.
+3. **No borrar ni mover** la carpeta "Viáticos km — datos (no tocar)" ni sus archivos: son los días y rendiciones de cada empleado.
+
 ## 3. Pruebas
 1. En el editor, elegir el archivo `Config`, la función `validarConfig` y **Ejecutar**.
    La primera vez pide permisos: revisar que la cuenta sea `it@` y aceptar.
@@ -86,7 +99,8 @@ Copiar la **URL de la aplicación web** (termina en `/exec`).
 Para actualizarla sin que cambie la URL: **Implementar → Gestionar implementaciones → editar (lápiz) → Versión: Nueva versión**.
 Nunca crear una "Nueva implementación" para actualizar: eso genera otra URL y rompe el link de Humand y del subdominio.
 
-**Implementación actual** (versión 8 del 26/11/2026: título "Lugares más concurridos"; v7 lugares de la empresa y "Mis lugares" con nombre; v6 OpenStreetMap ruta más rápida; v5 OpenStreetMap ruta más corta; v4 colectora de La Arbolada, v3 estética de Proyecto Norte; misma URL desde la v1):
+**Implementación actual** (la versión 9, con días guardados y rendición por período, está pendiente de publicar.
+Versión 8 del 26/11/2026: título "Lugares más concurridos"; v7 lugares de la empresa y "Mis lugares" con nombre; v6 OpenStreetMap ruta más rápida; v5 OpenStreetMap ruta más corta; v4 colectora de La Arbolada, v3 estética de Proyecto Norte; misma URL desde la v1):
 - Proyecto: `https://script.google.com/home/projects/12wdH_i5GFZX28SokR1oyZjuXTtpALkKEuhwRRlGC_7ncCDETS49MrQnX/edit`
 - Web app: `https://script.google.com/a/macros/proyectonorte.com.ar/s/AKfycbxLFH1oeusuhtxGpbnVnJRRU5J354tytp2t-xq3M9VncBfFlD9AsAUBpZBh6AtlGwwP/exec`
 

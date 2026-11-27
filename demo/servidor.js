@@ -9,6 +9,7 @@
  *   - Km: distancia en línea recta × 1,35 (aproximación; el sistema real usa la ruta en auto de Google Maps).
  *   - Mapa: esquema SVG (el sistema real usa el mapa de Google).
  *   - PDF: Microsoft Edge o Google Chrome en modo headless (Apps Script usa su propio conversor).
+ *   - Días guardados: en memoria (el sistema real los guarda en el Drive de la cuenta dueña).
  * No se usa en producción: clasp solo sube la carpeta src/.
  */
 'use strict';
@@ -23,6 +24,8 @@ var childProcess = require('child_process');
 var PUERTO = Number(process.env.PORT) || 5178;
 var SRC = path.join(__dirname, '..', 'src');
 var EMAIL_DEMO = 'demo@proyectonorte.com.ar';
+// Días guardados y PDF de rendición de la demo: en memoria (se pierden al reiniciar el servidor).
+var ALMACEN = { datos: {}, pdfs: {} };
 
 // ---------------------------------------------------------------------------
 // Lugares de prueba (coordenadas aproximadas)
@@ -56,10 +59,13 @@ function crearContexto() {
       getEffectiveUser: function () { return { getEmail: function () { return EMAIL_DEMO; } }; }
     },
     PropertiesService: { getScriptProperties: function () { return { getProperty: function (k) { return k === 'MAPS_API_KEY' ? (process.env.MAPS_API_KEY || null) : null; } }; } },
-    Utilities: { formatDate: formatearFecha }
+    Utilities: {
+      formatDate: formatearFecha,
+      base64Encode: function (b) { return Buffer.from(b).toString('base64'); }
+    }
   };
   vm.createContext(ctx);
-  ['Config.js', 'Util.js', 'Rutas.js', 'Pdf.js', 'WebApp.js'].forEach(function (f) {
+  ['Config.js', 'Util.js', 'Rutas.js', 'Pdf.js', 'Datos.js', 'WebApp.js'].forEach(function (f) {
     vm.runInContext(fs.readFileSync(path.join(SRC, f), 'utf8'), ctx, { filename: f });
   });
 
@@ -147,12 +153,33 @@ function crearContexto() {
     };
   };
 
-  ctx.generarPdfDia_ = function (dia) {
-    var logo = path.join(__dirname, '..', 'redireccion', 'logo-proyecto-norte.png');
-    var html = ctx.htmlPdf_(dia, fs.existsSync(logo) ? 'data:image/png;base64,' + fs.readFileSync(logo).toString('base64') : '');
-    var nombreArchivo = 'Recorridos_' + dia.fecha + '_' + dia.email.split('@')[0] + '.pdf';
-    return { nombreArchivo: nombreArchivo, base64: htmlAPdf(html).toString('base64'), kmTotal: dia.kmTotal };
+  ctx.mapaRutaBase64_ = function (oficina, paradas) {
+    return Buffer.from(mapaSvg(oficina, paradas)).toString('base64');
   };
+  ctx.generarPdfRendicion_ = function (r) {
+    r.dias.forEach(function (d) { d.salidas.forEach(function (x) { x.mapaTipo = 'image/svg+xml'; }); });
+    var logo = path.join(__dirname, '..', 'redireccion', 'logo-proyecto-norte.png');
+    var html = ctx.htmlPdfRendicion_(r, fs.existsSync(logo) ? 'data:image/png;base64,' + fs.readFileSync(logo).toString('base64') : '');
+    return { nombreArchivo: ctx.nombreArchivoRendicion_(r), bytes: htmlAPdf(html) };
+  };
+
+  // Guardado: en memoria en vez de Drive; nombre de ejemplo en vez del directorio de Google.
+  ctx.leerDatos_ = function (email) {
+    return ctx.normalizarDatos_(ALMACEN.datos[email] ? JSON.parse(ALMACEN.datos[email]) : null, email);
+  };
+  ctx.modificarDatos_ = function (email, cambio) {
+    var datos = ctx.leerDatos_(email);
+    var resultado = cambio(datos);
+    ALMACEN.datos[email] = JSON.stringify(datos);
+    return resultado;
+  };
+  ctx.guardarPdfRendicion_ = function (nombre, bytes) {
+    var id = 'pdf-' + (Object.keys(ALMACEN.pdfs).length + 1);
+    ALMACEN.pdfs[id] = Buffer.from(bytes);
+    return id;
+  };
+  ctx.leerPdfRendicion_ = function (id) { return ALMACEN.pdfs[id].toString('base64'); };
+  ctx.nombreDelDirectorio_ = function () { return 'Empleado Demo'; };
   return ctx;
 }
 
@@ -259,7 +286,8 @@ function htmlAPdf(html) {
 // ---------------------------------------------------------------------------
 // Servidor
 // ---------------------------------------------------------------------------
-var FUNCIONES_PUBLICAS = ['iniciar', 'buscarLugares', 'lugarEnPunto', 'calcularSalida', 'descargarPdf'];
+var FUNCIONES_PUBLICAS = ['iniciar', 'buscarLugares', 'lugarEnPunto', 'calcularSalida', 'guardarNombre', 'guardarDia',
+  'abrirDia', 'borrarDia', 'rendirPeriodo', 'descargarRendicion'];
 
 function paginaIndex() {
   var html = fs.readFileSync(path.join(SRC, 'Index.html'), 'utf8');

@@ -41,6 +41,15 @@ Marcar con [x] a medida que se completa. `[~]` = hecho en parte o falta probarlo
 - [x] Publicar versión 7 (26/11/2026)
 - [x] Título "Lugares más concurridos" en vez de "De la empresa". Publicada como versión 8 (26/11/2026)
 
+## Fase 2b — Días guardados y rendición por período (27/11/2026)
+- [x] `Datos.js`: un JSON por empleado en el Drive de `it@`, días sin rendir y rendidos, rendiciones con su PDF
+- [x] Guardado automático de cada día al tener todas las salidas calculadas; editar y borrar días sin rendir
+- [x] PDF de rendición: período desde–hasta, resumen por día y detalle (tramos y mapa) de cada salida
+- [x] Nombre precargado desde el directorio de Google Workspace
+- [x] Probado de punta a punta en la demo local (guardar, editar, borrar, rendir, volver a bajar)
+- [ ] Subir a Apps Script, autorizar los permisos nuevos (Drive de archivos propios y directorio) y probar en /dev
+- [ ] Publicar versión 9
+
 ## Fase 3 — Salida
 - [x] `https://viaticos.proyectonorte.com.ar` publicado (25/11/2026): bienvenida con la estética de Proyecto Norte en Cloudflare Pages, entra sola a la web app (SETUP §6)
 - [ ] Agregar `https://viaticos.proyectonorte.com.ar` en el Portal de Servicios de Humand

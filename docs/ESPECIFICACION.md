@@ -1,4 +1,7 @@
-# Especificación — Viáticos por km (v2, 24/11/2026)
+# Especificación — Viáticos por km (v3, 27/11/2026)
+
+> **Cambio (27/11/2026):** los días se guardan en la cuenta de cada empleado y el PDF pasa a ser una **rendición por
+> período** (desde–hasta) con resumen y detalle por día. Los días quedan sin rendir o rendidos (bloqueados).
 
 > **Cambio de alcance (24/11/2026):** se dejó de lado el esquema de períodos quincenales, cierre automático,
 > planilla de registro, tarifas y mails. Ahora el sistema solo calcula los km del día y entrega un PDF.
@@ -8,7 +11,7 @@
 
 | Actor | Qué hace | Dónde |
 |---|---|---|
-| Empleado | Carga las salidas del día, descarga el PDF y lo sube a su solicitud | Web app (link desde el Portal de Servicios de Humand) + Humand |
+| Empleado | Carga las salidas de cada día; cada 15 días o a fin de mes descarga el PDF de rendición y lo sube a su solicitud | Web app (link desde el Portal de Servicios de Humand) + Humand |
 | Gerente | Valida la solicitud con el PDF adjunto | Humand (fuera de este sistema) |
 | Administración | Calcula el pago con la tarifa vigente a partir de los km del PDF | Fuera de este sistema |
 
@@ -16,9 +19,12 @@
 
 ```
 Portal de Servicios (Humand) ──link──→ Web app (Apps Script)
-                                        1. Nombre y fecha
+                                        1. Nombre (precargado) y fecha
                                         2. Por cada salida: paradas en orden → "Calcular km" → km + mapa
-                                        3. "Descargar PDF" → el servidor recalcula todo y arma 1 PDF del día
+                                        3. Con todas las salidas calculadas, el día se guarda solo en su cuenta
+                                           (el servidor recalcula las rutas)
+                                        4. "Mis días": elige el período → "Descargar PDF de rendición"
+                                           → los días del PDF quedan rendidos
 Empleado sube el PDF a su solicitud ←───┘
 Gerente valida en Humand
 ```
@@ -30,11 +36,13 @@ Gerente valida en Humand
 - **Se respeta el orden en que el empleado cargó las paradas** (no se optimiza).
 - Los km salen de la **ruta en auto más rápida sobre OpenStreetMap** (igual que openstreetmap.org) (OpenRouteService, `ORS_API_KEY`). Sin esa key, de la ruta en auto de Google Maps. El empleado no los declara.
 - **Puntos de paso de la empresa** (solo con Google Maps) (`CONFIG.puntosDePaso`): corrigen desvíos que Google toma por defecto. Hoy hay uno: al salir de La Arbolada (radio 1,5 km) hacia un punto más al norte, la ruta va por la colectora oeste en vez de bajar a la rotonda de San Luis. No suman paradas ni filas al PDF.
-- **Un PDF por día**, con todas las salidas de ese día (hasta 8 salidas de hasta 10 paradas cada una).
+- Hasta 8 salidas por día, de hasta 10 paradas cada una. Un día por fecha.
+- **Un PDF de rendición por período** (desde–hasta, por defecto todo lo sin rendir), con hasta 31 días con recorridos.
 - El PDF muestra **solo km**, sin montos.
-- **No se guarda ningún registro.** Solo queda una línea por PDF en los registros de ejecución de Apps Script (mail, fecha, cantidad de salidas y km totales), que se borran solos según la retención de Google.
-- La fecha no puede ser futura ni de más de 31 días atrás.
-- El servidor **recalcula todas las rutas al generar el PDF**: nunca usa km enviados por el navegador.
+- **Se guardan los días de cada empleado** y los PDF de rendición (ver §4b). Además queda una línea por rendición en los registros de ejecución de Apps Script.
+- **Un día rendido no se puede editar ni borrar**, ni entra en otra rendición. Su PDF se puede volver a bajar.
+- La fecha de un día no puede ser futura ni de más de 31 días atrás (para cargarlo o editarlo).
+- El servidor **recalcula las rutas al guardar cada día**: nunca usa km enviados por el navegador. El PDF usa esos km y la ruta guardada para el mapa.
 
 ## 4. Web app
 
@@ -42,8 +50,8 @@ Deploy: **Ejecutar como: Yo (cuenta dueña)** y **Acceso: cualquier usuario de p
 El mail del empleado sale de `Session.getActiveUser()` y no se puede cambiar. Si no es del dominio, se rechaza.
 
 Pantalla única:
-1. **Nombre y apellido**: lo escribe una vez y el navegador lo recuerda (`localStorage`).
-2. **Fecha**: hoy por defecto.
+1. **Nombre y apellido**: precargado desde el directorio de Google Workspace (People API). Si no se puede leer, lo escribe una vez. Se guarda en su cuenta.
+2. **Fecha**: hoy por defecto (vacía si hoy ya está guardado). Si elige una fecha que ya tiene guardada, se ofrece abrirla.
 3. **Salidas** (tarjeta por salida):
    - Motivo u obra (opcional).
    - Origen y destino fijos = Oficina (no editables).
@@ -60,10 +68,24 @@ Pantalla única:
    - Paradas ordenables (↑ ↓) y quitables (✕).
    - **Calcular km** → muestra km, minutos estimados, mapa y link a Google Maps. Si se cambian las paradas, hay que recalcular.
 4. **+ Agregar otra salida**.
-5. Barra inferior: total del día y **Descargar PDF**, que se habilita cuando todas las salidas están calculadas y están el nombre y la fecha.
-6. Después de descargar: link de respaldo por si el navegador bloqueó la descarga y botón "Empezar un día nuevo".
+5. Barra inferior: total del día, estado ("Guardado en tu cuenta", "Sin guardar", error) y **Guardar día**. El día se guarda solo
+   1,5 s después del último cambio, si todas las salidas tienen los km calculados.
+6. **Mis días**: días sin rendir (Editar, ✕ borrar) con el total; bloque **Rendir** con desde–hasta y "Descargar PDF de rendición"
+   (pide confirmación: los días quedan rendidos); **Rendiciones descargadas** (volver a bajar el PDF) y los días rendidos.
 
-El borrador (fecha, salidas y paradas) se guarda en el navegador: si se cierra la pestaña, al volver sigue ahí. Los mapas se recalculan con un clic.
+Lo que se está cargando también queda en el navegador (`vk-borrador-v1`, con los km pero sin mapa) hasta que se guarda:
+si se cierra la pestaña, al volver sigue ahí. Los mapas se ven de nuevo con "Ver el mapa".
+
+## 4b. Días guardados (`Datos.js`)
+
+- Un archivo `viaticos-{mail}.json` por empleado en la carpeta **"Viáticos km — datos (no tocar)"** del Drive de `it@`
+  (se crea sola; su id queda en la propiedad `DATOS_CARPETA_ID` y el de cada archivo en `DATOS_ARCHIVO:{mail}`).
+- Contenido: nombre, días (salidas con paradas, km, tramos y la ruta acortada para el mapa; número de rendición si está rendido)
+  y rendiciones (número, período, fechas, km, id del PDF guardado en la misma carpeta).
+- El mail sale siempre de la sesión: nadie puede leer ni escribir los días de otro desde la web app.
+- Lectura y escritura con `LockService` para que dos pestañas no se pisen. La rendición arma el PDF fuera del candado y
+  después confirma que los días no hayan cambiado.
+- Al rendir, a esos días se les borra la ruta (el mapa ya quedó en el PDF) para que el archivo no crezca.
 
 ## 5. Cálculo de ruta (`Rutas.js`)
 
@@ -80,16 +102,18 @@ El borrador (fecha, salidas y paradas) se guarda en el navegador: si se cierra l
   Con coordenadas, `reverseGeocode` confirma que el punto es de la provincia de Salta y trae la dirección.
 - **Cuotas**: el servicio Maps de Apps Script tiene un límite diario de consultas según el tipo de cuenta (verificar el vigente en la documentación de cuotas de Apps Script). Cada búsqueda nueva y cada ruta nueva consume una consulta. Los resultados que salen de la cache no consumen.
 
-## 6. PDF (`Pdf.js`)
+## 6. PDF de rendición (`Pdf.js`)
 
-Se genera con HTML convertido a PDF (`Utilities.newBlob(html).getAs('application/pdf')`) y se devuelve al navegador en base64 para descargarlo. Nombre: `Recorridos_{yyyy-MM-dd}_{usuario}.pdf`.
+Se genera con HTML convertido a PDF (`Utilities.newBlob(html).getAs('application/pdf')`), se guarda en la carpeta de datos y se
+devuelve al navegador en base64 para descargarlo. Nombre: `Rendicion_km_{desde}_a_{hasta}_{usuario}.pdf`.
 
 Contenido:
-- Encabezado con el logo de Proyecto Norte a color (de `LOGO_FILE_ID` si está cargado; si no, de `https://viaticos.proyectonorte.com.ar/logo-proyecto-norte.png`) y "DETALLE DE RECORRIDOS", con línea roja.
+- Encabezado con el logo de Proyecto Norte a color (de `LOGO_FILE_ID` si está cargado; si no, de `https://viaticos.proyectonorte.com.ar/logo-proyecto-norte.png`) y "RENDICIÓN DE RECORRIDOS", con línea roja.
 - Estética: carbón y rojo, títulos en mayúsculas, Arial. Sin colores de fondo: el conversor de Apps Script los descarta.
-- Empleado, mail, fecha del recorrido, cantidad de salidas y oficina de salida y regreso.
-- **Total del día en km**, destacado.
-- Por salida: motivo, tabla de tramos (Desde → Hasta → km), total de la salida, mapa y link a Google Maps.
+- Empleado, mail, período, días con recorridos y salidas, y oficina de salida y regreso.
+- **Total del período en km**, destacado.
+- Resumen: un renglón por día (fecha con día de la semana, salidas, motivos, km) y total.
+- Detalle: cada día en una hoja nueva; por salida, motivo, tabla de tramos (Desde → Hasta → km), total y mapa.
 - Pie: fecha y hora de generación y aclaración de cómo se calcularon los km.
 
 ## 7. Seguridad
@@ -97,17 +121,19 @@ Contenido:
 - Toda función pública de la web app valida que el usuario sea del dominio (`usuarioActual_()`).
 - Las funciones de editor (`validarConfig`, tests) exigen la cuenta dueña (`exigirDueno_()`).
 - Todo texto del usuario se escapa antes de entrar al PDF y en la pantalla se inserta con `textContent`.
-- Permisos del script: `userinfo.email`, `drive.readonly` (para leer el logo) y `script.external_request`
-  (solo para abrir links cortos de Google Maps; el código rechaza cualquier dominio que no sea de Google).
+- Permisos del script: `userinfo.email`, `drive.readonly` (leer el logo, los días y los PDF), `drive.file` (crear y
+  actualizar solo los archivos que crea el propio script), `directory.readonly` (nombre del empleado) y
+  `script.external_request` (OpenRouteService y links cortos de Google Maps). Servicios avanzados: Drive v3 y People v1.
 
 ## 8. Limitaciones conocidas
 
-- Sin registro, **un PDF no se puede verificar después**: el control queda en el gerente al validar en Humand. Si más adelante hace falta, se puede agregar un código de verificación o un registro en una planilla.
-- Nada impide generar dos veces el PDF del mismo día. La duplicación se controla en Humand.
+- El PDF de cada rendición queda guardado en el Drive de `it@`: ante una duda se puede comparar con el que se subió a Humand.
+- Un mismo día no puede entrar en dos rendiciones. Igual, la duplicación entre solicitudes se controla en Humand.
+- "Mis lugares" y "Usados hace poco" siguen en el navegador (no viajan con la cuenta).
 - Si se abre desde la app de Humand en el celular, la descarga puede estar bloqueada. Se pensó para la compu.
 
 ## 9. Fuera de alcance
 
-- Montos y tarifas, períodos, cierres, mails y reemisiones.
+- Montos y tarifas, cierres automáticos y mails.
 - Integración por API con Humand.
 - Peajes y estacionamiento.

@@ -17,7 +17,7 @@ var TEST_TOLERANCIA = 0.02; // ±2 %
 /** Corre todos los tests y deja el resumen en el log. */
 function correrTests() {
   exigirDueno_();
-  var tests = [test_formatos, test_validarParadas, test_filtroSalta, test_leerUbicacion, test_htmlPdf,
+  var tests = [test_formatos, test_validarParadas, test_filtroSalta, test_leerUbicacion, test_htmlPdf, test_datos,
     test_puntosDePaso, test_lugaresEmpresa, test_openStreetMap, test_rutaBasica, test_busqueda, test_pdfCompleto];
   var resultados = tests.map(function (t) {
     try {
@@ -125,23 +125,63 @@ function test_leerUbicacion() {
 
 function test_htmlPdf() {
   exigirDueno_();
-  var html = htmlPdf_({
-    fecha: '2026-11-24', nombre: 'Ana <script>', email: 'ana@' + CONFIG.dominio, kmTotal: 23.4,
-    generado: '24/11/2026 18:00',
-    salidas: [{
-      numero: 1, motivo: 'Obra Cerrillos', km: 23.4, duracionMin: 35, linkMapa: 'https://www.google.com/maps/dir/?api=1&x=1',
-      mapaBase64: 'AAAA',
-      paradas: [{ nombre: 'Obra', direccion: 'Ruta 68 km 5, Cerrillos' }],
-      legs: [{ km: 11.7 }, { km: 11.7 }]
-    }]
+  var salida = {
+    numero: 1, motivo: 'Obra Cerrillos', km: 23.4, motor: 'osm', mapaBase64: 'AAAA', mapaTipo: 'image/png',
+    paradas: [{ nombre: 'Obra', direccion: 'Ruta 68 km 5, Cerrillos' }],
+    legs: [{ km: 11.7 }, { km: 11.7 }]
+  };
+  var html = htmlPdfRendicion_({
+    nombre: 'Ana <script>', email: 'ana@' + CONFIG.dominio, desde: '2026-11-01', hasta: '2026-11-15',
+    kmTotal: 46.8, cantidadSalidas: 2, generado: '15/11/2026 18:00',
+    dias: [
+      { fecha: '2026-11-03', kmTotal: 23.4, salidas: [salida] },
+      { fecha: '2026-11-10', kmTotal: 23.4, salidas: [salida] }
+    ]
   }, '');
   afirmar_(html.indexOf('Ana &lt;script&gt;') >= 0, 'el nombre tiene que ir escapado');
   afirmar_(html.indexOf('<script>') < 0, 'no puede haber <script> en el PDF');
-  afirmar_(html.indexOf('23,4 km') >= 0, 'falta el total del día');
-  afirmar_(html.indexOf('24/11/2026') >= 0, 'falta la fecha');
-  afirmar_(html.indexOf('data:image/png;base64,AAAA') >= 0, 'falta el mapa');
-  afirmar_(html.indexOf('&amp;x=1') >= 0, 'el link tiene que ir escapado');
+  afirmar_(html.indexOf('46,8 km') >= 0, 'falta el total del período');
+  afirmar_(html.indexOf('del 01/11/2026 al 15/11/2026') >= 0, 'falta el período');
+  afirmar_(html.indexOf('martes 03/11/2026') >= 0, 'falta el día con el nombre del día');
+  afirmar_(html.split('data:image/png;base64,AAAA').length === 3, 'falta el mapa de cada salida');
+  afirmar_(html.split('class="dia"').length === 3, 'cada día tiene que tener su detalle');
   console.log('test_htmlPdf OK');
+}
+
+/** Días guardados y rendiciones (lógica pura, sin Drive). */
+function test_datos() {
+  exigirDueno_();
+  function dia(fecha, km) {
+    return { fecha: fecha, kmTotal: km, actualizado: 'x', rendicion: null,
+      salidas: [{ motivo: 'Obra', km: km, paradas: [], legs: [], polyline: 'abc' }] };
+  }
+  var d = normalizarDatos_(null, 'ana@' + CONFIG.dominio);
+  guardarDiaEnDatos_(d, dia('2026-11-03', 10), null);
+  guardarDiaEnDatos_(d, dia('2026-11-04', 20), null);
+  guardarDiaEnDatos_(d, dia('2026-11-04', 25), '2026-11-04'); // editar el mismo día
+  afirmarIgual_(d.dias['2026-11-04'].kmTotal, 25, 'editar un día lo reemplaza');
+  afirmarError_(function () { guardarDiaEnDatos_(d, dia('2026-11-03', 5), null); }, 'Ya tenés guardado', 'no pisa otro día');
+  guardarDiaEnDatos_(d, dia('2026-11-05', 30), '2026-11-04'); // le cambió la fecha
+  afirmar_(!d.dias['2026-11-04'] && d.dias['2026-11-05'], 'cambiar la fecha mueve el día');
+
+  afirmarIgual_(diasPendientesEnPeriodo_(d, '2026-11-01', '2026-11-04').length, 1, 'pendientes del período');
+  var r = registrarRendicion_(d, { desde: '2026-11-01', hasta: '2026-11-15', fechas: ['2026-11-03', '2026-11-05'], kmTotal: 40 });
+  afirmarIgual_(r.numero, 1, 'primera rendición');
+  afirmarIgual_(d.dias['2026-11-03'].rendicion, 1, 'el día queda rendido');
+  afirmar_(d.dias['2026-11-03'].salidas[0].polyline === undefined, 'la polyline de un día rendido se borra');
+  afirmarIgual_(diasPendientesEnPeriodo_(d, '2026-11-01', '2026-11-30').length, 0, 'sin pendientes después de rendir');
+  afirmarError_(function () { guardarDiaEnDatos_(d, dia('2026-11-03', 1), '2026-11-03'); }, 'ya está rendido', 'rendido no se edita');
+  afirmarError_(function () { borrarDiaDeDatos_(d, '2026-11-05'); }, 'ya está rendido', 'rendido no se borra');
+
+  guardarDiaEnDatos_(d, dia('2026-11-20', 7), null);
+  var res = resumenDatos_(d);
+  afirmarIgual_(res.dias[0].fecha, '2026-11-20', 'resumen: más nuevo primero');
+  afirmarIgual_(res.kmPendiente, 7, 'resumen: km sin rendir');
+  afirmarIgual_(res.rendiciones[0].dias, 2, 'resumen: días de la rendición');
+  borrarDiaDeDatos_(d, '2026-11-20');
+  afirmarIgual_(resumenDatos_(d).kmPendiente, 0, 'borrar un día sin rendir');
+  afirmarIgual_(registrarRendicion_(d, { fechas: [], kmTotal: 0 }).numero, 2, 'numeración de rendiciones');
+  console.log('test_datos OK');
 }
 
 function test_puntosDePaso() {
@@ -268,13 +308,14 @@ function test_busqueda() {
 }
 
 /**
- * Genera un PDF real de 2 salidas y controla tamaño y total.
- * Para verlo, usar la web app (no se guarda en Drive: el script solo tiene permiso de lectura).
+ * Arma un PDF de rendición real con un día de 2 salidas y controla tamaño y total.
+ * No guarda nada en Drive ni toca los días de nadie: para verlo, usar la web app.
  */
 function test_pdfCompleto() {
   exigirDueno_();
-  var dia = prepararDia_({
-    fecha: hoyClave_(), nombre: 'Prueba Sistema',
+  var email = Session.getEffectiveUser().getEmail();
+  var dia = diaParaGuardar_(prepararDia_({
+    fecha: hoyClave_(),
     salidas: [
       { motivo: 'Prueba centro', paradas: [TEST_PUNTO_CONOCIDO] },
       { motivo: 'Prueba dos paradas', paradas: [
@@ -282,12 +323,15 @@ function test_pdfCompleto() {
         TEST_PUNTO_CONOCIDO
       ] }
     ]
-  }, Session.getEffectiveUser().getEmail());
-  var pdf = generarPdfDia_(dia);
-  afirmar_(pdf.base64.length > 20000, 'el PDF es sospechosamente chico (' + pdf.base64.length + ' bytes en base64)');
-  afirmarIgual_(pdf.kmTotal, redondear_(dia.salidas[0].km + dia.salidas[1].km, 1), 'total del día');
-  console.log('test_pdfCompleto OK: ' + pdf.nombreArchivo + ', ' + formatoKm_(pdf.kmTotal) +
-    ', ' + Math.round(pdf.base64.length * 3 / 4 / 1024) + ' KB');
+  }, email, { conMapa: false }), new Date().toISOString());
+  afirmar_(dia.salidas[0].polyline.length > 0, 'el día guardado tiene que tener la ruta para el mapa');
+  var datos = normalizarDatos_({ nombre: 'Prueba Sistema' }, email);
+  var r = prepararRendicion_(datos, [dia], dia.fecha, dia.fecha);
+  afirmarIgual_(r.kmTotal, redondear_(dia.salidas[0].km + dia.salidas[1].km, 1), 'total del período');
+  var pdf = generarPdfRendicion_(r);
+  afirmar_(pdf.bytes.length > 15000, 'el PDF es sospechosamente chico (' + pdf.bytes.length + ' bytes)');
+  console.log('test_pdfCompleto OK: ' + pdf.nombreArchivo + ', ' + formatoKm_(r.kmTotal) +
+    ', ' + Math.round(pdf.bytes.length / 1024) + ' KB');
 }
 
 // ---------------------------------------------------------------------------
