@@ -7,8 +7,6 @@
 <meta name="description" content="Carga diaria de recorridos en auto particular y PDF para el Portal de Servicios.">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#2a2a2a">
-<!-- Respaldo solo si el navegador no corre JavaScript: entra a los 3 segundos. -->
-<noscript><meta http-equiv="refresh" content="3; url=https://script.google.com/a/macros/proyectonorte.com.ar/s/AKfycbxLFH1oeusuhtxGpbnVnJRRU5J354tytp2t-xq3M9VncBfFlD9AsAUBpZBh6AtlGwwP/exec"></noscript>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;600;700&display=swap" rel="stylesheet">
@@ -92,10 +90,6 @@
   .boton svg { width: 18px; height: 18px; }
   .estado { font-size: 13px; color: rgba(255,255,255,.65); min-height: 1.4em; }
   .estado a { color: var(--blanco); }
-  .barra { height: 2px; width: 160px; background: rgba(255,255,255,.18); margin-top: 10px; overflow: hidden; }
-  .barra i { display: block; height: 100%; width: 0; background: var(--rojo); }
-  .barra.anda i { animation: llenar 3s linear forwards; }
-  @keyframes llenar { to { width: 100%; } }
 
   .pasos {
     display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1px;
@@ -122,7 +116,6 @@
     footer { padding: 16px; }
   }
   @media (prefers-reduced-motion: reduce) {
-    .barra.anda i { animation: none; width: 100%; }
     .boton { transition: none; }
   }
 </style>
@@ -150,10 +143,7 @@
           Entrar
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
         </a>
-        <div>
-          <div class="estado" id="estado" aria-live="polite">Ingresá con tu cuenta @proyectonorte.com.ar</div>
-          <div class="barra" id="barra" aria-hidden="true"><i></i></div>
-        </div>
+        <div class="estado">Ingresá con tu cuenta @proyectonorte.com.ar</div>
       </div>
 
       <div class="pasos">
@@ -169,36 +159,5 @@
     <span>¿Problemas para entrar? Escribí a it@proyectonorte.com.ar</span>
   </footer>
 
-<script>
-  // Entra solo a los 3 segundos; si el usuario toca algo de la página, se cancela.
-  (function () {
-    var destino = document.getElementById('entrar').href;
-    var estado = document.getElementById('estado');
-    var barra = document.getElementById('barra');
-    var segundos = 3;
-    var cancelado = false;
-    function cancelar() {
-      if (cancelado) return;
-      cancelado = true;
-      clearInterval(reloj);
-      barra.classList.remove('anda');
-      estado.textContent = 'Tocá "Entrar" cuando quieras.';
-    }
-    estado.textContent = 'Entrando en ' + segundos + '…';
-    barra.classList.add('anda');
-    var reloj = setInterval(function () {
-      segundos--;
-      if (segundos > 0) { estado.textContent = 'Entrando en ' + segundos + '…'; return; }
-      clearInterval(reloj);
-      if (!cancelado) location.replace(destino);
-    }, 1000);
-    ['keydown', 'pointerdown', 'wheel', 'touchstart'].forEach(function (ev) {
-      document.addEventListener(ev, function (e) {
-        if (e.target.closest && e.target.closest('#entrar')) return;
-        cancelar();
-      }, { passive: true });
-    });
-  })();
-</script>
 </body>
 </html>

@@ -1,5 +1,5 @@
 # Cloudflare Pages.
-# La raíz (/) muestra index.html: bienvenida con la estética de Proyecto Norte que entra sola a la web app.
+# La raíz (/) muestra index.html: bienvenida con la estética de Proyecto Norte con el botón "Entrar" (no entra sola).
 # /entrar va directo a la web app (302 = temporal), sin pasar por la bienvenida.
-# Si cambia la URL de la web app: actualizarla acá y en index.html (3 lugares) y volver a subir la carpeta.
+# Si cambia la URL de la web app: actualizarla acá y en index.html (1 lugar: el botón) y volver a subir la carpeta.
 /entrar  https://script.google.com/a/macros/proyectonorte.com.ar/s/AKfycbxLFH1oeusuhtxGpbnVnJRRU5J354tytp2t-xq3M9VncBfFlD9AsAUBpZBh6AtlGwwP/exec  302

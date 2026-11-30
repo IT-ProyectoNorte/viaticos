@@ -54,10 +54,10 @@ Marcar con [x] a medida que se completa. `[~]` = hecho en parte o falta probarlo
 - [x] Publicada como versión 9 (30/11/2026)
 - [x] Nuevo texto de ayuda arriba, publicado como versión 10 (30/11/2026)
 - [x] Pestaña "Rendiciones": por mes, con desglose de días y un año de vigencia (30/11/2026), probada en la demo y en /dev
-- [ ] Publicar como versión 11
+- [x] Publicada como versión 11 (30/11/2026)
 
 ## Fase 3 — Salida
-- [x] `https://viaticos.proyectonorte.com.ar` publicado (25/11/2026): bienvenida con la estética de Proyecto Norte en Cloudflare Pages, entra sola a la web app (SETUP §6)
+- [x] `https://viaticos.proyectonorte.com.ar` publicado (25/11/2026): bienvenida con la estética de Proyecto Norte en Cloudflare Pages (SETUP §6); desde el 30/11/2026 sin timer: se entra con el botón "Entrar"
 - [ ] Agregar `https://viaticos.proyectonorte.com.ar` en el Portal de Servicios de Humand
 - [ ] Instructivo de 1 página para empleados
 - [ ] Piloto de 1 semana con 3 a 5 personas
