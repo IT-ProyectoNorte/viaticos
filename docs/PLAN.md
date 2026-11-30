@@ -47,7 +47,9 @@ Marcar con [x] a medida que se completa. `[~]` = hecho en parte o falta probarlo
 - [x] PDF de rendición: período desde–hasta, resumen por día y detalle (tramos y mapa) de cada salida
 - [x] Nombre precargado desde el directorio de Google Workspace
 - [x] Probado de punta a punta en la demo local (guardar, editar, borrar, rendir, volver a bajar)
-- [ ] Subir a Apps Script, autorizar los permisos nuevos (Drive de archivos propios y directorio) y probar en /dev
+- [x] Subido a Apps Script y permisos nuevos autorizados (30/11/2026): validarConfig todo ✔ y correrTests 12 de 12
+- [x] Probado en /dev: nombre desde el directorio, guardado automático en la cuenta (25/11, 3 salidas, 123,1 km)
+- [ ] Probar la rendición en /dev desde el navegador (el panel de Claude no muestra la confirmación)
 - [ ] Publicar versión 9
 
 ## Fase 3 — Salida

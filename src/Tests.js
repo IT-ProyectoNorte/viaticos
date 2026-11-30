@@ -277,7 +277,8 @@ function test_rutaBasica() {
   var sumaTramos = redondear_(ruta.legs[0].km + ruta.legs[1].km, 1);
   afirmar_(Math.abs(sumaTramos - ruta.km) <= 0.2, 'la suma de tramos (' + sumaTramos + ') no coincide con el total (' + ruta.km + ')');
   afirmar_(ruta.polyline.length > 0, 'falta la polyline');
-  afirmar_(ruta.linkMapa.indexOf('https://www.google.com/maps/dir/?api=1') === 0, 'link de mapa mal armado');
+  // Con OpenStreetMap no hay link público a la ruta: el link solo se controla cuando los km salen de Google.
+  afirmar_(ruta.motor !== 'google' || ruta.linkMapa.indexOf('https://www.google.com/maps/dir/?api=1') === 0, 'link de mapa mal armado');
   afirmar_(ruta.mapaBase64 && ruta.mapaBase64.length > 1000, 'no se generó el mapa estático (ver el log de StaticMap)');
 
   var otra = calcularRuta_([TEST_PUNTO_CONOCIDO], { conMapa: false });
