@@ -70,7 +70,8 @@ Pantalla única:
 4. **+ Agregar otra salida**.
 5. Barra inferior: total del día, estado ("Guardado en tu cuenta", "Sin guardar", error) y **Guardar día**. El día se guarda solo
    1,5 s después del último cambio, si todas las salidas tienen los km calculados.
-6. **Mis días**: días sin rendir (Editar, ✕ borrar) con el total; bloque **Rendir** con desde–hasta y "Descargar PDF de rendición"
+6. La pantalla tiene dos pestañas: **Cargar día** (todo lo anterior, con la barra de abajo) y **Mis días** (con la cantidad de
+   días sin rendir; se recuerda la última pestaña usada). **Mis días**: días sin rendir (Editar, ✕ borrar) con el total; bloque **Rendir** con desde–hasta y "Descargar PDF de rendición"
    (pide confirmación: los días quedan rendidos); **Rendiciones descargadas** (volver a bajar el PDF) y los días rendidos.
 
 Lo que se está cargando también queda en el navegador (`vk-borrador-v1`, con los km pero sin mapa) hasta que se guarda:

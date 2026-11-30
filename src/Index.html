@@ -98,6 +98,13 @@
   .pendiente { color: var(--gris); font-size: 13px; }
   .tarjeta h3 { margin: 0 0 12px; font-size: 13px; font-weight: 700; letter-spacing: .18em; text-transform: uppercase; }
   .tarjeta h3::before { content: ""; display: inline-block; width: 3px; height: 13px; background: var(--rojo); margin-right: 10px; vertical-align: -1px; }
+  .pestanas { display: flex; gap: 4px; border-bottom: 2px solid var(--borde); margin: 0 0 14px; }
+  .pestanas button { border: none; border-bottom: 3px solid transparent; border-radius: 0; margin-bottom: -2px; background: none; color: var(--gris); padding: 12px 16px; font-size: 13px; }
+  .pestanas button:hover:not(:disabled) { background: none; color: var(--carbon); }
+  .pestanas button.activa { color: var(--carbon); border-bottom-color: var(--rojo); }
+  .pestanas .cuenta { display: inline-block; margin-left: 6px; min-width: 20px; padding: 1px 6px; border-radius: 10px; background: var(--rojo); color: #fff; font-size: 11px; letter-spacing: 0; }
+  body.vista-dias footer { display: none; }
+  .tarjeta h4:first-child { margin-top: 0; }
   .tarjeta h4 { margin: 18px 0 8px; font-size: 11px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--gris); }
   .editando { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 12px; padding: 8px 12px; background: var(--suave); border-left: 3px solid var(--carbon); font-size: 13px; }
   ul.dias { list-style: none; padding: 0; margin: 0; }
@@ -169,7 +176,7 @@
   </div>
 </header>
 
-<main id="app"><div id="datos"></div><div id="editor"></div><div id="misDias"></div></main>
+<main id="app"><div id="datos"></div><nav class="pestanas" id="pestanas"></nav><div id="editor"></div><div id="misDias"></div></main>
 
 <footer>
   <div class="dentro">
@@ -213,6 +220,7 @@
   var CLAVE_BORRADOR = 'vk-borrador-v1';
   var CLAVE_RECIENTES = 'vk-recientes-v1';
   var CLAVE_MIS_LUGARES = 'vk-mis-lugares-v1';
+  var CLAVE_VISTA = 'vk-vista';
   var guardandoLugar = null;  // { i: salida, j: parada, nombre } mientras se escribe el nombre
 
   function guardarLocal(clave, valor) {
@@ -336,6 +344,33 @@
     renderDatos();
     renderEditor();
     renderMisDias();
+    mostrarVista();
+  }
+
+  // Pestañas: "Cargar día" (editor y barra de abajo) y "Mis días" (sin rendir, rendición y rendidos).
+  var vista = leerLocal(CLAVE_VISTA, 'cargar') === 'dias' ? 'dias' : 'cargar';
+
+  function cambiarVista(v) {
+    vista = v;
+    guardarLocal(CLAVE_VISTA, v);
+    mostrarVista();
+    window.scrollTo(0, 0);
+  }
+
+  function mostrarVista() {
+    document.getElementById('editor').style.display = vista === 'cargar' ? '' : 'none';
+    document.getElementById('misDias').style.display = vista === 'dias' ? '' : 'none';
+    document.body.classList.toggle('vista-dias', vista === 'dias');
+    renderPestanas();
+  }
+
+  function renderPestanas() {
+    var nav = vaciar('pestanas');
+    var sinRendir = RESUMEN ? RESUMEN.dias.filter(function (d) { return !d.rendicion; }).length : 0;
+    nav.appendChild(el('button', { clase: vista === 'cargar' ? 'activa' : '', onclick: function () { cambiarVista('cargar'); } }, ['Cargar día']));
+    nav.appendChild(el('button', { clase: vista === 'dias' ? 'activa' : '', onclick: function () { cambiarVista('dias'); },
+      title: sinRendir ? sinRendir + (sinRendir === 1 ? ' día sin rendir' : ' días sin rendir') : '' },
+      ['Mis días', sinRendir ? el('span', { clase: 'cuenta', texto: String(sinRendir) }) : null]));
   }
 
   function renderDatos() {
@@ -574,8 +609,9 @@
   // -------------------------------------------------------------------------
   function renderMisDias() {
     var cont = vaciar('misDias');
-    var tarjeta = el('div', { clase: 'tarjeta' }, [el('h3', { texto: 'Mis días' })]);
+    var tarjeta = el('div', { clase: 'tarjeta' });
     cont.appendChild(tarjeta);
+    renderPestanas(); // la cuenta de días sin rendir cambia con cada guardado
 
     var pendientes = RESUMEN.dias.filter(function (d) { return !d.rendicion; });
     var rendidos = RESUMEN.dias.filter(function (d) { return d.rendicion; });
@@ -621,8 +657,8 @@
         el('small', { texto: d.salidas + (d.salidas === 1 ? ' salida' : ' salidas') + (d.motivos ? ' · ' + d.motivos : '') })]),
       el('span', { clase: 'estado' + (d.rendicion ? ' rendido' : ''), texto: d.rendicion ? 'Rendido · N° ' + d.rendicion : 'Sin rendir' }),
       el('span', { clase: 'km', texto: km(d.kmTotal) }),
-      d.rendicion ? null : el('button', { clase: 'icono', title: 'Ver y editar', disabled: d.fecha === estado.editando,
-        onclick: function () { editarDia(d.fecha); } }, ['Editar']),
+      d.rendicion ? null : el('button', { clase: 'icono', title: 'Ver y editar',
+        onclick: function () { if (d.fecha === estado.editando) cambiarVista('cargar'); else editarDia(d.fecha); } }, ['Editar']),
       d.rendicion ? null : el('button', { clase: 'icono', title: 'Borrar este día', onclick: function () { borrarDiaGuardado(d.fecha); } }, ['✕'])
     ]);
   }
@@ -793,7 +829,7 @@
       busquedas = {}; guardandoLugar = null;
       guardarBorrador();
       renderEditor(); renderMisDias();
-      window.scrollTo(0, 0);
+      cambiarVista('cargar');
     }, function (msg) { cargando(false); alert(msg); });
   }
 
@@ -827,7 +863,7 @@
     busquedas = {}; guardandoLugar = null;
     guardarBorrador();
     renderEditor(); renderMisDias();
-    window.scrollTo(0, 0);
+    if (vista !== 'cargar') cambiarVista('cargar'); else window.scrollTo(0, 0);
   }
 
   // -------------------------------------------------------------------------
@@ -864,7 +900,7 @@
         '. Subila a tu solicitud en el Portal de Servicios.'
       ]);
       var editadoRendido = estado.editando && (diaGuardado(estado.editando) || {}).rendicion;
-      if (editadoRendido) { estado.guardado = true; nuevoDia(); } else { renderEditor(); renderMisDias(); }
+      if (editadoRendido) { estado.guardado = true; nuevoDia(); cambiarVista('dias'); } else { renderEditor(); renderMisDias(); }
     }, function (msg) {
       cargando(false);
       rendir.aviso = el('div', { clase: 'aviso error', texto: msg });
