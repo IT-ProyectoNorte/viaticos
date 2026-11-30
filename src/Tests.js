@@ -174,12 +174,26 @@ function test_datos() {
   afirmarError_(function () { borrarDiaDeDatos_(d, '2026-11-05'); }, 'ya está rendido', 'rendido no se borra');
 
   guardarDiaEnDatos_(d, dia('2026-11-20', 7), null);
-  var res = resumenDatos_(d);
+  d.rendiciones[0].generado = '16/11/2026 10:30'; // las primeras rendiciones no tienen "descargada"
+  var res = resumenDatos_(d, '2026-11-30');
   afirmarIgual_(res.dias[0].fecha, '2026-11-20', 'resumen: más nuevo primero');
   afirmarIgual_(res.kmPendiente, 7, 'resumen: km sin rendir');
   afirmarIgual_(res.rendiciones[0].dias, 2, 'resumen: días de la rendición');
+  afirmarIgual_(res.rendiciones[0].mes, '2026-11', 'resumen: mes de la rendición (el del hasta)');
+  afirmarIgual_(res.rendiciones[0].detalle.map(function (x) { return x.fecha; }).join(','), '2026-11-03,2026-11-05', 'resumen: desglose');
+  afirmarIgual_(res.rendiciones[0].vence, '2027-11-16', 'vence al año de descargada');
+
+  // Vencimiento: al año se ocultan la rendición y sus días.
+  afirmarIgual_(resumenDatos_(d, '2027-11-15').rendiciones.length, 1, 'el día antes de vencer se ve');
+  var vencido = resumenDatos_(d, '2027-11-16');
+  afirmarIgual_(vencido.rendiciones.length, 0, 'vencida no se ve');
+  afirmarIgual_(vencido.dias.map(function (x) { return x.fecha; }).join(','), '2026-11-20', 'los días de una vencida no se ven');
+  afirmarIgual_(sumarMeses_('2028-02-29', 12), '2029-02-28', 'sumarMeses_ con 29 de febrero');
+  afirmarIgual_(sumarMeses_('2026-12-31', 2), '2027-02-28', 'sumarMeses_ cruzando el año');
+  afirmarIgual_(fechaDescargaRendicion_({ descargada: '2026-12-01', generado: '30/11/2026 23:59' }), '2026-12-01', 'usa descargada');
+
   borrarDiaDeDatos_(d, '2026-11-20');
-  afirmarIgual_(resumenDatos_(d).kmPendiente, 0, 'borrar un día sin rendir');
+  afirmarIgual_(resumenDatos_(d, '2026-11-30').kmPendiente, 0, 'borrar un día sin rendir');
   afirmarIgual_(registrarRendicion_(d, { fechas: [], kmTotal: 0 }).numero, 2, 'numeración de rendiciones');
   console.log('test_datos OK');
 }

@@ -120,6 +120,23 @@
   .rendir .fila > label { flex: 1 1 160px; }
   .totales { margin-top: 8px; font-size: 14px; color: var(--gris); }
   .totales b { color: var(--carbon); }
+  .mes { margin-top: 22px; }
+  .mes:first-of-type { margin-top: 4px; }
+  .mes-cab { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding-bottom: 8px; border-bottom: 2px solid var(--carbon); }
+  .mes-cab > b { font-size: 15px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+  .mes-cab span { font-size: 13px; color: var(--gris); white-space: nowrap; }
+  .mes-cab span b { font-size: 15px; color: var(--carbon); }
+  details.rendicion { border-bottom: 1px solid var(--borde); }
+  details.rendicion > summary { list-style: none; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 11px 0; margin: 0; font-size: 15px; font-weight: 500; letter-spacing: 0; text-transform: none; color: var(--texto); }
+  details.rendicion > summary::-webkit-details-marker { display: none; }
+  details.rendicion > summary:hover .txt { color: var(--rojo); }
+  details.rendicion > summary .flecha { flex: 0 0 14px; color: var(--rojo); font-size: 11px; transition: transform .15s; }
+  details.rendicion[open] > summary .flecha { transform: rotate(90deg); }
+  details.rendicion > summary .txt { flex: 1 1 220px; min-width: 0; }
+  details.rendicion > summary .txt small { display: block; color: var(--gris); font-weight: 400; font-size: 12px; }
+  details.rendicion > summary .km { font-weight: 700; white-space: nowrap; }
+  details.rendicion ul.dias { margin: 0 0 12px 24px; padding: 4px 12px; background: var(--suave); }
+  details.rendicion ul.dias li { border-bottom-color: #fff; }
   details summary { cursor: pointer; font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--gris); margin-top: 14px; }
   footer .guardado { font-size: 12px; color: var(--gris); }
   footer .guardado.ok { color: #2e7d46; font-weight: 600; }
@@ -176,7 +193,7 @@
   </div>
 </header>
 
-<main id="app"><div id="datos"></div><nav class="pestanas" id="pestanas"></nav><div id="editor"></div><div id="misDias"></div></main>
+<main id="app"><div id="datos"></div><nav class="pestanas" id="pestanas"></nav><div id="editor"></div><div id="misDias"></div><div id="rendiciones"></div></main>
 
 <footer>
   <div class="dentro">
@@ -347,8 +364,10 @@
     mostrarVista();
   }
 
-  // Pestañas: "Cargar día" (editor y barra de abajo) y "Mis días" (sin rendir, rendición y rendidos).
-  var vista = leerLocal(CLAVE_VISTA, 'cargar') === 'dias' ? 'dias' : 'cargar';
+  // Pestañas: "Cargar día" (editor y barra de abajo), "Mis días" (sin rendir y rendición) y
+  // "Rendiciones" (las descargadas, por mes y con el desglose de días).
+  var VISTAS = ['cargar', 'dias', 'rendiciones'];
+  var vista = VISTAS.indexOf(leerLocal(CLAVE_VISTA, 'cargar')) >= 0 ? leerLocal(CLAVE_VISTA, 'cargar') : 'cargar';
 
   function cambiarVista(v) {
     vista = v;
@@ -360,7 +379,8 @@
   function mostrarVista() {
     document.getElementById('editor').style.display = vista === 'cargar' ? '' : 'none';
     document.getElementById('misDias').style.display = vista === 'dias' ? '' : 'none';
-    document.body.classList.toggle('vista-dias', vista === 'dias');
+    document.getElementById('rendiciones').style.display = vista === 'rendiciones' ? '' : 'none';
+    document.body.classList.toggle('vista-dias', vista !== 'cargar');
     renderPestanas();
   }
 
@@ -371,6 +391,8 @@
     nav.appendChild(el('button', { clase: vista === 'dias' ? 'activa' : '', onclick: function () { cambiarVista('dias'); },
       title: sinRendir ? sinRendir + (sinRendir === 1 ? ' día sin rendir' : ' días sin rendir') : '' },
       ['Mis días', sinRendir ? el('span', { clase: 'cuenta', texto: String(sinRendir) }) : null]));
+    nav.appendChild(el('button', { clase: vista === 'rendiciones' ? 'activa' : '', onclick: function () { cambiarVista('rendiciones'); } },
+      ['Rendiciones']));
   }
 
   function renderDatos() {
@@ -605,7 +627,7 @@
   }
 
   // -------------------------------------------------------------------------
-  // Mis días: sin rendir, rendición del período y rendidos
+  // Mis días: sin rendir y rendición del período
   // -------------------------------------------------------------------------
   function renderMisDias() {
     var cont = vaciar('misDias');
@@ -614,7 +636,6 @@
     renderPestanas(); // la cuenta de días sin rendir cambia con cada guardado
 
     var pendientes = RESUMEN.dias.filter(function (d) { return !d.rendicion; });
-    var rendidos = RESUMEN.dias.filter(function (d) { return d.rendicion; });
 
     tarjeta.appendChild(el('h4', { texto: 'Sin rendir' }));
     if (!pendientes.length) {
@@ -630,25 +651,78 @@
     if (rendir.aviso) tarjeta.appendChild(rendir.aviso);
 
     if (RESUMEN.rendiciones.length) {
-      tarjeta.appendChild(el('h4', { texto: 'Rendiciones descargadas' }));
-      var ur = el('ul', { clase: 'dias' });
-      RESUMEN.rendiciones.forEach(function (r) {
-        ur.appendChild(el('li', {}, [
-          el('span', { clase: 'txt' }, ['Rendición ' + r.numero + ': del ' + fechaLinda(r.desde) + ' al ' + fechaLinda(r.hasta),
-            el('small', { texto: r.dias + (r.dias === 1 ? ' día' : ' días') + ' · descargada el ' + r.generado })]),
-          el('span', { clase: 'km', texto: km(r.kmTotal) }),
-          el('button', { clase: 'icono', title: 'Volver a descargar el mismo PDF', onclick: function () { descargarDeNuevo(r.numero); } }, ['PDF'])
-        ]));
-      });
-      tarjeta.appendChild(ur);
+      tarjeta.appendChild(el('div', { clase: 'ayuda', style: 'margin-top:16px' }, ['Las rendiciones que ya descargaste están en la pestaña ',
+        el('button', { clase: 'link', style: 'padding:0;text-transform:none;letter-spacing:0;font-size:inherit', onclick: function () { cambiarVista('rendiciones'); } }, ['Rendiciones']), '.']));
     }
-    if (rendidos.length) {
-      var det = el('details', {}, [el('summary', { texto: 'Ver días rendidos (' + rendidos.length + ')' })]);
-      var ud = el('ul', { clase: 'dias' });
-      rendidos.forEach(function (d) { ud.appendChild(filaDia(d)); });
-      det.appendChild(ud);
-      tarjeta.appendChild(det);
+    renderRendiciones();
+  }
+
+  // -------------------------------------------------------------------------
+  // Rendiciones descargadas: por mes (el mes en que termina el período), cada una con su desglose de días
+  // -------------------------------------------------------------------------
+  var MESES = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
+
+  function fechaCorta(f) {
+    var p = f.split('-');
+    return p[2] + '/' + p[1] + '/' + p[0];
+  }
+
+  function renderRendiciones() {
+    var cont = vaciar('rendiciones');
+    var tarjeta = el('div', { clase: 'tarjeta' });
+    cont.appendChild(tarjeta);
+    var lista = RESUMEN.rendiciones;
+    if (!lista.length) {
+      tarjeta.appendChild(el('div', { clase: 'pendiente', texto: 'Todavía no descargaste ninguna rendición. Se hacen desde "Mis días".' }));
+      return;
     }
+    var meses = [];
+    lista.forEach(function (r) {
+      var ultimo = meses[meses.length - 1];
+      if (!ultimo || ultimo.mes !== r.mes) meses.push(ultimo = { mes: r.mes, rendiciones: [] });
+      ultimo.rendiciones.push(r);
+    });
+    meses.sort(function (a, b) { return a.mes < b.mes ? 1 : a.mes > b.mes ? -1 : 0; });
+    meses.forEach(function (m) {
+      var p = m.mes.split('-').map(Number);
+      var total = m.rendiciones.reduce(function (t, r) { return t + r.kmTotal; }, 0);
+      var seccion = el('section', { clase: 'mes' }, [
+        el('div', { clase: 'mes-cab' }, [
+          el('b', { texto: MESES[p[1] - 1] + ' ' + p[0] }),
+          el('span', {}, [m.rendiciones.length + (m.rendiciones.length === 1 ? ' rendición · ' : ' rendiciones · '), el('b', { texto: km(total) })])
+        ])
+      ]);
+      m.rendiciones.forEach(function (r) { seccion.appendChild(filaRendicion(r)); });
+      tarjeta.appendChild(seccion);
+    });
+    var vigencia = INFO.vigenciaRendicionMeses === 12 ? 'un año' : INFO.vigenciaRendicionMeses + ' meses';
+    tarjeta.appendChild(el('div', { clase: 'ayuda', style: 'margin-top:14px',
+      texto: 'Tocá una rendición para ver el detalle por día. Cada rendición se puede ver y volver a bajar durante ' +
+        vigencia + ' desde que la descargaste.' }));
+  }
+
+  function filaRendicion(r) {
+    var det = el('details', { clase: 'rendicion' }, [
+      el('summary', {}, [
+        el('span', { clase: 'flecha', texto: '▶' }),
+        el('span', { clase: 'txt' }, ['Rendición ' + r.numero + ' · del ' + fechaLinda(r.desde) + ' al ' + fechaLinda(r.hasta),
+          el('small', { texto: r.dias + (r.dias === 1 ? ' día' : ' días') + ' · descargada el ' + r.generado +
+            ' · disponible hasta el ' + fechaCorta(r.vence) })]),
+        el('span', { clase: 'km', texto: km(r.kmTotal) }),
+        el('button', { clase: 'icono', title: 'Volver a descargar el mismo PDF',
+          onclick: function (e) { e.preventDefault(); e.stopPropagation(); descargarDeNuevo(r.numero); } }, ['PDF'])
+      ])
+    ]);
+    var ul = el('ul', { clase: 'dias' });
+    (r.detalle || []).forEach(function (d) {
+      ul.appendChild(el('li', {}, [
+        el('span', { clase: 'txt' }, [fechaLinda(d.fecha),
+          el('small', { texto: d.salidas + (d.salidas === 1 ? ' salida' : ' salidas') + (d.motivos ? ' · ' + d.motivos : '') })]),
+        el('span', { clase: 'km', texto: km(d.kmTotal) })
+      ]));
+    });
+    det.appendChild(ul);
+    return det;
   }
 
   function filaDia(d) {
@@ -691,7 +765,7 @@
       el('div', { clase: 'fila' }, [el('label', {}, ['Rendir desde', desde]), el('label', {}, ['Hasta', hasta])]),
       resumen,
       el('div', { style: 'margin-top:10px' }, [boton]),
-      el('div', { clase: 'ayuda', texto: 'Al descargarlo, esos días quedan como rendidos y ya no se pueden cambiar. El PDF lo podés volver a bajar cuando quieras.' })
+      el('div', { clase: 'ayuda', texto: 'Al descargarlo, esos días quedan como rendidos y ya no se pueden cambiar. El PDF queda en la pestaña Rendiciones durante un año.' })
     ]);
   }
 
@@ -897,7 +971,8 @@
       rendir.aviso = el('div', { clase: 'aviso ok' }, [
         'Rendición ' + r.numero + ' lista (' + km(r.kmTotal) + '). Si no se descargó sola, ',
         el('a', { href: url, download: r.nombreArchivo, target: '_blank', texto: 'hacé clic acá' }),
-        '. Subila a tu solicitud en el Portal de Servicios.'
+        '. Subila a tu solicitud en el Portal de Servicios. Queda guardada en la pestaña ',
+        el('button', { clase: 'link', style: 'padding:0;text-transform:none;letter-spacing:0;font-size:inherit', onclick: function () { cambiarVista('rendiciones'); } }, ['Rendiciones']), '.'
       ]);
       var editadoRendido = estado.editando && (diaGuardado(estado.editando) || {}).rendicion;
       if (editadoRendido) { estado.guardado = true; nuevoDia(); cambiarVista('dias'); } else { renderEditor(); renderMisDias(); }

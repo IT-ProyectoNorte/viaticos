@@ -32,6 +32,7 @@ function iniciar() {
     maxSalidas: c.maxSalidasPorDia,
     diasAtras: c.diasAtrasPermitidos,
     maxDiasPorRendicion: c.maxDiasPorRendicion,
+    vigenciaRendicionMeses: c.vigenciaRendicionMeses,
     lugaresEmpresa: c.lugaresEmpresa,
     maxMisLugares: c.maxMisLugares,
     resumen: resumenDatos_(datos)
@@ -134,7 +135,7 @@ function rendirPeriodo(desde, hasta) {
     }
     var nueva = registrarRendicion_(d, {
       desde: desde, hasta: hasta, fechas: actuales.map(function (x) { return x.fecha; }),
-      kmTotal: r.kmTotal, generado: r.generado, archivoId: archivoId, nombreArchivo: pdf.nombreArchivo
+      kmTotal: r.kmTotal, generado: r.generado, descargada: hoyClave_(), archivoId: archivoId, nombreArchivo: pdf.nombreArchivo
     });
     datos = d;
     return nueva;
@@ -155,5 +156,9 @@ function descargarRendicion(numero) {
   var email = usuarioActual_();
   var r = leerDatos_(email).rendiciones.filter(function (x) { return x.numero === Number(numero); })[0];
   if (!r) throw new Error('No encontramos esa rendición.');
+  if (!rendicionVigente_(r, hoyClave_())) {
+    throw new Error('Esa rendición ya venció: las rendiciones se ven durante ' + CONFIG.vigenciaRendicionMeses +
+      ' meses. El PDF sigue guardado: si lo necesitás, pedilo a quien administra el sistema.');
+  }
   return { nombreArchivo: r.nombreArchivo, base64: leerPdfRendicion_(r.archivoId), kmTotal: r.kmTotal };
 }

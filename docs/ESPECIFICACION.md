@@ -40,7 +40,7 @@ Gerente valida en Humand
 - **Un PDF de rendición por período** (desde–hasta, por defecto todo lo sin rendir), con hasta 31 días con recorridos.
 - El PDF muestra **solo km**, sin montos.
 - **Se guardan los días de cada empleado** y los PDF de rendición (ver §4b). Además queda una línea por rendición en los registros de ejecución de Apps Script.
-- **Un día rendido no se puede editar ni borrar**, ni entra en otra rendición. Su PDF se puede volver a bajar.
+- **Un día rendido no se puede editar ni borrar**, ni entra en otra rendición. Su PDF se puede volver a bajar durante un año.
 - La fecha de un día no puede ser futura ni de más de 31 días atrás (para cargarlo o editarlo).
 - El servidor **recalcula las rutas al guardar cada día**: nunca usa km enviados por el navegador. El PDF usa esos km y la ruta guardada para el mapa.
 
@@ -70,9 +70,14 @@ Pantalla única:
 4. **+ Agregar otra salida**.
 5. Barra inferior: total del día, estado ("Guardado en tu cuenta", "Sin guardar", error) y **Guardar día**. El día se guarda solo
    1,5 s después del último cambio, si todas las salidas tienen los km calculados.
-6. La pantalla tiene dos pestañas: **Cargar día** (todo lo anterior, con la barra de abajo) y **Mis días** (con la cantidad de
-   días sin rendir; se recuerda la última pestaña usada). **Mis días**: días sin rendir (Editar, ✕ borrar) con el total; bloque **Rendir** con desde–hasta y "Descargar PDF de rendición"
-   (pide confirmación: los días quedan rendidos); **Rendiciones descargadas** (volver a bajar el PDF) y los días rendidos.
+6. La pantalla tiene tres pestañas: **Cargar día** (todo lo anterior, con la barra de abajo), **Mis días** (con la cantidad de
+   días sin rendir) y **Rendiciones**; se recuerda la última pestaña usada. **Mis días**: días sin rendir (Editar, ✕ borrar)
+   con el total y bloque **Rendir** con desde–hasta y "Descargar PDF de rendición" (pide confirmación: los días quedan rendidos).
+7. **Rendiciones** (30/11/2026): las rendiciones descargadas agrupadas por mes (el mes en que termina el período, el más
+   nuevo arriba, con cantidad y km del mes). Cada una muestra período, días, fecha de descarga, hasta cuándo se ve, km y el
+   botón PDF (vuelve a bajar el mismo archivo); al tocarla se despliega el desglose por día (fecha, salidas, motivos, km).
+   Se ven durante `vigenciaRendicionMeses` (12) desde que se descargaron; después se ocultan ellas y sus días, y ya no se
+   pueden bajar desde la web app. No se borra nada: el PDF sigue en la carpeta de datos.
 
 Lo que se está cargando también queda en el navegador (`vk-borrador-v1`, con los km pero sin mapa) hasta que se guarda:
 si se cierra la pestaña, al volver sigue ahí. Los mapas se ven de nuevo con "Ver el mapa".

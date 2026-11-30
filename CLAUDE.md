@@ -9,6 +9,8 @@ descargue un PDF de rendición con los km, que después sube a su solicitud en e
 - **Carga diaria, rendición por período** (27/11/2026): cada día se guarda solo en la cuenta del empleado. Cuando quiere,
   elige un período (desde–hasta) y descarga **un PDF de rendición** con un resumen por día y el detalle de cada salida.
   Los días quedan **sin rendir** o **rendidos**; un día rendido no se puede editar ni borrar, y el PDF se puede volver a bajar igual.
+  Las rendiciones se ven en la pestaña **Rendiciones**, por mes y con el desglose de días, durante **un año** desde que se
+  descargan; después se ocultan (no se borran: el PDF sigue en el Drive de la cuenta dueña).
 - **Toda salida sale de la oficina y vuelve a la oficina** (Office Park, San Lorenzo Chico, Salta). El empleado solo carga las paradas.
 - **Solo paradas en la provincia de Salta.** **Se respeta el orden cargado** (no se optimiza).
 - Los km salen de la **ruta en auto más rápida de OpenStreetMap** (igual que openstreetmap.org) (OpenRouteService; sin key, de Google Maps), nunca los declara el empleado. El servidor recalcula todo antes de armar el PDF.

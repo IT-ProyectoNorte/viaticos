@@ -24,6 +24,7 @@ var CONFIG = {
   maxSalidasPorDia: 8,
   diasAtrasPermitidos: 31, // hasta cuántos días hacia atrás se puede cargar o editar un día
   maxDiasPorRendicion: 31, // días con recorridos que entran como máximo en un PDF de rendición
+  vigenciaRendicionMeses: 12, // el empleado ve sus rendiciones durante este tiempo; después se ocultan (el PDF sigue en Drive)
   maxResultadosBusqueda: 6,
 
   // Lugares frecuentes de la empresa: aparecen como botones "Lugares más concurridos" en cada salida, para todos.
@@ -75,6 +76,7 @@ function obtenerConfig_() {
     maxSalidasPorDia: CONFIG.maxSalidasPorDia,
     diasAtrasPermitidos: CONFIG.diasAtrasPermitidos,
     maxDiasPorRendicion: CONFIG.maxDiasPorRendicion,
+    vigenciaRendicionMeses: CONFIG.vigenciaRendicionMeses,
     maxResultadosBusqueda: CONFIG.maxResultadosBusqueda,
     puntosDePaso: CONFIG.puntosDePaso,
     lugaresEmpresa: lugaresEmpresaValidos_(CONFIG.lugaresEmpresa),

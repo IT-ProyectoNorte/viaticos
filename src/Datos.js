@@ -11,7 +11,10 @@
  *   version: 1, email, nombre,
  *   dias: { 'yyyy-MM-dd': { fecha, salidas: [{ motivo, km, duracionMin, paradas, legs: [{km}], motor, polyline }],
  *                           kmTotal, actualizado, rendicion: null | numero } },
- *   rendiciones: [{ numero, desde, hasta, fechas: [...], kmTotal, generado, archivoId, nombreArchivo }]
+ *   rendiciones: [{ numero, desde, hasta, fechas: [...], kmTotal, generado, descargada, archivoId, nombreArchivo }]
+ *
+ * Cada rendición se ve durante CONFIG.vigenciaRendicionMeses desde que se descargó. Después se oculta (ella y sus
+ * días) y ya no se puede volver a bajar desde la web app, pero el PDF sigue guardado en la carpeta de datos.
  * }
  */
 
@@ -114,25 +117,68 @@ function registrarRendicion_(datos, rendicion) {
   return rendicion;
 }
 
-/** Lo que ve la pantalla: días (más nuevos primero) y rendiciones, sin polylines. */
-function resumenDatos_(datos) {
-  var dias = Object.keys(datos.dias).sort().reverse().map(function (f) {
-    var d = datos.dias[f];
-    return {
-      fecha: f,
-      salidas: d.salidas.length,
-      kmTotal: d.kmTotal,
-      motivos: d.salidas.map(function (s) { return s.motivo; }).filter(String).join(' · '),
-      rendicion: d.rendicion || null
-    };
+/** 'yyyy-MM-dd' + n meses (si el día no existe en ese mes, el último del mes: 29/02 + 12 meses → 28/02). */
+function sumarMeses_(clave, n) {
+  var p = clave.split('-').map(Number);
+  var total = p[0] * 12 + (p[1] - 1) + n;
+  var anio = Math.floor(total / 12), mes = total % 12 + 1;
+  var ultimo = new Date(Date.UTC(anio, mes, 0)).getUTCDate();
+  return anio + '-' + ('0' + mes).slice(-2) + '-' + ('0' + Math.min(p[2], ultimo)).slice(-2);
+}
+
+/** Fecha en que se descargó la rendición ('yyyy-MM-dd'). Las primeras solo tienen 'generado' ('dd/MM/yyyy HH:mm'). */
+function fechaDescargaRendicion_(r) {
+  if (r.descargada) return r.descargada;
+  var m = String(r.generado || '').match(/^(\d{2})\/(\d{2})\/(\d{4})/);
+  return m ? m[3] + '-' + m[2] + '-' + m[1] : r.hasta;
+}
+
+/** Hasta qué día (sin incluir) se ve la rendición. */
+function venceRendicion_(r) {
+  return sumarMeses_(fechaDescargaRendicion_(r), CONFIG.vigenciaRendicionMeses);
+}
+
+function rendicionVigente_(r, hoy) {
+  return hoy < venceRendicion_(r);
+}
+
+function resumenDia_(f, d) {
+  return {
+    fecha: f,
+    salidas: d.salidas.length,
+    kmTotal: d.kmTotal,
+    motivos: d.salidas.map(function (s) { return s.motivo; }).filter(String).join(' · '),
+    rendicion: d.rendicion || null
+  };
+}
+
+/**
+ * Lo que ve la pantalla: días (más nuevos primero) y rendiciones vigentes (más nuevas primero) con su desglose,
+ * sin polylines. Las rendiciones vencidas y sus días no aparecen. hoy: 'yyyy-MM-dd' (para los tests).
+ */
+function resumenDatos_(datos, hoy) {
+  hoy = hoy || hoyClave_();
+  var vencidas = {};
+  var vigentes = datos.rendiciones.filter(function (r) {
+    if (rendicionVigente_(r, hoy)) return true;
+    vencidas[r.numero] = true;
+    return false;
   });
+  var dias = Object.keys(datos.dias).sort().reverse().filter(function (f) {
+    return !vencidas[datos.dias[f].rendicion];
+  }).map(function (f) { return resumenDia_(f, datos.dias[f]); });
   var pendientes = dias.filter(function (d) { return !d.rendicion; });
   return {
     nombre: datos.nombre,
     dias: dias,
     kmPendiente: redondear_(pendientes.reduce(function (t, d) { return t + d.kmTotal; }, 0), 1),
-    rendiciones: datos.rendiciones.slice().reverse().map(function (r) {
-      return { numero: r.numero, desde: r.desde, hasta: r.hasta, dias: r.fechas.length, kmTotal: r.kmTotal, generado: r.generado };
+    rendiciones: vigentes.slice().reverse().map(function (r) {
+      return {
+        numero: r.numero, desde: r.desde, hasta: r.hasta, dias: r.fechas.length, kmTotal: r.kmTotal, generado: r.generado,
+        mes: r.hasta.slice(0, 7), // se agrupa por el mes en que termina el período
+        vence: venceRendicion_(r),
+        detalle: r.fechas.filter(function (f) { return datos.dias[f]; }).map(function (f) { return resumenDia_(f, datos.dias[f]); })
+      };
     })
   };
 }

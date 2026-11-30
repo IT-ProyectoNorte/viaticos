@@ -53,6 +53,8 @@ Marcar con [x] a medida que se completa. `[~]` = hecho en parte o falta probarlo
 - [x] Rendición probada en /dev (30/11/2026): 2 días, 216,6 km
 - [x] Publicada como versión 9 (30/11/2026)
 - [x] Nuevo texto de ayuda arriba, publicado como versión 10 (30/11/2026)
+- [x] Pestaña "Rendiciones": por mes, con desglose de días y un año de vigencia (30/11/2026), probada en la demo y en /dev
+- [ ] Publicar como versión 11
 
 ## Fase 3 — Salida
 - [x] `https://viaticos.proyectonorte.com.ar` publicado (25/11/2026): bienvenida con la estética de Proyecto Norte en Cloudflare Pages, entra sola a la web app (SETUP §6)
